@@ -1,0 +1,13 @@
+torch>=2.1.0
+transformer-lens>=2.18.0
+sae-lens>=6.30.0
+numpy
+pandas
+matplotlib
+seaborn>=0.13.0
+plotly>=5.18.0
+scipy>=1.13.0
+pingouin>=0.5.2
+umap-learn>=0.5.4
+networkx>=3.2
+requests
