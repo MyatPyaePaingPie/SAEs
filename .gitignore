@@ -1,18 +1,17 @@
+
 # Data artifacts (large, regeneratable)
-data/activations.pkl
-data/features.csv
-
-# Outputs (regeneratable)
-output/
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-.venv/
-venv/
-
 # Model cache
-*.safetensors
+# Outputs (regeneratable)
+# Python
 *.bin
 *.pt
+*.pyc
+*.pyo
+*.safetensors
+.venv/
+__pycache__/
+data/activations.pkl
+data/feature_matrix_*.npz
+data/features.csv
+output/
+venv/

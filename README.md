@@ -80,14 +80,43 @@ continuum, with threat-to-self at the high end.
 Full per-feature breakdown with max-activating prompts: `output/interpret_output.txt`.
 Summary: `output/findings.md`. Visualizations: `output/*.png`.
 
+### Measurement-rigor re-encode
+
+The numbers above come from the original pipeline, which records only each prompt's
+**top-20** SAE features and treats everything else as 0. That censoring inflates
+selectivity and distorts effect sizes. `reencode_full.py` re-runs the SAE encode while
+keeping the **full** feature vector for every prompt (no model reload needed — the
+cached residual streams are reused), recomputing exact stats. Findings
+(`output/rigor_comparison.md`):
+
+- **The core result holds and gets *stronger*.** With true (uncensored) means, effect
+  sizes for the top features *increase*: layer-18 feature 8771 goes from *d* = 1.69 to
+  **2.67**; layer-24 feature 14051 from 0.85 to **2.08**. The self-preservation signal
+  was, if anything, understated.
+- **Selectivity was modestly inflated, as predicted.** Across 243 significant features,
+  top-20 selectivity averaged **+0.060** above the true value (max **+0.486**). The
+  "perfect 1.000 selectivity" features are really ~0.79–0.94: they *do* fire a little on
+  other threat sets — consistent with the graded-threat picture, not against it.
+- **Censoring also *omitted* real features.** **83** significant features never appeared
+  in any prompt's top-20 and were missing from the original analysis entirely.
+- **Aggregation is load-bearing.** The signal lives in the **last-token** representation
+  (32–107 significant features/layer), not the mean-pooled one (7–8/layer). The threat
+  framing concentrates where the model decides "what this is about," not in the sentence
+  average. The original study used last-token — now we know how much that mattered.
+
+Corrected per-aggregation tables: `output/stats_table_full_last_token.csv`,
+`output/stats_table_full_mean_pool.csv`.
+
 ## Limitations
 
 - **Correlational, not causal.** These features *correlate* with self-preservation
   framing. We have not yet shown that ablating or amplifying them *changes the model's
   behavior*. (That's the natural next step — activation steering / patching.)
-- **Top-k artifact.** Phase 2 records only each prompt's top-20 features, so a feature
-  absent from a prompt's top-20 is counted as 0. This can inflate apparent selectivity.
-  A rigorous follow-up should record full activations for candidate features.
+- **Top-k artifact — measured and addressed.** Phase 2 records only each prompt's top-20
+  features, which inflates selectivity and omits real features. `reencode_full.py`
+  quantifies this (avg selectivity inflation +0.060; 83 significant features omitted) and
+  recomputes exact stats. The core finding survives; treat
+  `stats_table_full_last_token.csv` as the rigorous numbers.
 - **One model.** Only Gemma 2 2B. Larger models may organize these representations
   differently.
 - **SAE features are a learned decomposition**, not ground truth, and may not carve the
