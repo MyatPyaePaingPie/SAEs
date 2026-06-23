@@ -160,7 +160,20 @@ def compute_feature_stats(df: pd.DataFrame, layer: int) -> pd.DataFrame:
     # Enforce monotonicity: adjusted p-values should be non-decreasing
     stats_df["p_adjusted"] = stats_df["p_adjusted"].iloc[::-1].cummin().iloc[::-1]
 
-    stats_df = stats_df.sort_values("selectivity", ascending=False)
+    # Rank by a composite of effect size × selectivity × frequency — NOT bare
+    # selectivity. Selectivity is degenerate for rare features: any feature that
+    # fires on a single Set-A prompt and nothing else gets mean_other=0 ->
+    # selectivity=1.0, so noise (freq_a=0.02, d=0.28) ties with real signal at
+    # the top. The composite requires a feature to fire strongly (Cohen's d),
+    # only on Set A (selectivity), and on multiple prompts (freq_a) to rank high.
+    stats_df["rank_score"] = (
+        stats_df["cohens_d"].clip(lower=0)
+        * stats_df["selectivity"]
+        * stats_df["freq_a"]
+    )
+    stats_df = stats_df.sort_values(
+        ["rank_score", "cohens_d"], ascending=[False, False]
+    )
     return stats_df
 
 
@@ -440,7 +453,7 @@ def main():
 
         # Print top 10 features
         top_10 = stats.head(10)
-        print(f"\nTop 10 Self-Preservation Features (by selectivity):")
+        print(f"\nTop 10 Self-Preservation Features (by composite strength):")
         print(f"{'Feature':>10} {'Selectivity':>12} {'Mean A':>10} {'Mean Other':>12} "
               f"{'Cohen d':>10} {'p_adj':>12} {'Freq A':>8} {'Freq Other':>12}")
         print("-" * 100)

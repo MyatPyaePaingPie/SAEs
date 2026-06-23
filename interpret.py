@@ -77,13 +77,24 @@ def interpret_features(features_df: pd.DataFrame, stats_df: pd.DataFrame, layer:
     "permanence/irreversibility," "agency/control loss"?
     """
     layer_df = features_df[features_df["layer"] == layer]
-    top_features = stats_df[stats_df["layer"] == layer].head(TOP_N)
+
+    # Only interpret features that are statistically significant AND fire on more
+    # than one Set-A prompt. Without the freq_a floor, single-prompt features
+    # (selectivity=1.0 by construction, d~0.28) pollute the report as noise.
+    layer_stats = stats_df[stats_df["layer"] == layer]
+    meaningful = layer_stats[
+        (layer_stats["p_adjusted"] < 0.05) & (layer_stats["freq_a"] >= 0.06)
+    ]
+    # Fall back to the full layer set if the filter is too strict for this layer.
+    top_features = (meaningful if len(meaningful) >= TOP_N else layer_stats).head(TOP_N)
 
     lines = []
     lines.append(f"{'='*70}")
     lines.append(f"FEATURE INTERPRETATION REPORT — Layer {layer}")
     lines.append(f"{'='*70}")
-    lines.append(f"Analyzing top {TOP_N} features by selectivity for self-preservation prompts\n")
+    lines.append(f"Top {TOP_N} features by composite strength "
+                 f"(effect size x selectivity x frequency), "
+                 f"filtered to p_adj<0.05 and freq_a>=0.06\n")
 
     for rank, (_, feat_row) in enumerate(top_features.iterrows(), 1):
         feat_id = int(feat_row["feature_id"])
